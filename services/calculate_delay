@@ -1,0 +1,17 @@
+import pickle
+import numpy as np
+
+# Load your trained model once
+model = pickle.load(open('models/water_metro_model.pkl', 'rb'))
+
+def calculate_delay(weather):
+    # 1. Convert weather dict into the array your model expects
+    # Example: [wind, rain, is_clear]
+    input_data = np.array([[weather['wind'], weather['rain'], 1 if weather['condition'] == 'Clear' else 0]])
+    
+    # 2. Predict
+    prediction = model.predict(input_data)
+    delay = int(prediction[0])
+    
+    reason = "Predicted based on weather patterns" if delay > 0 else "On time"
+    return delay, reason

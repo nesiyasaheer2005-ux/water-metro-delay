@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Kochi Water Metro — Live Delay Tracker</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #eef2f7;
+      min-height: 100vh;
+      padding: 20px 16px 40px;
+    }
+
+    .wrap { max-width: 580px; margin: 0 auto; }
+
+    /* ── HEADER ── */
+    .header {
+      background: #033660;
+      color: white;
+      border-radius: 0px;
+      padding: 22px 20px 18px;
+      text-align: center;
+      margin-bottom: 18px;
+      box-shadow: 0 6px 20px rgba(0,95,153,0.28);
+    }
+    .header h1 { font-size: 1.45rem; font-weight: 700; letter-spacing: 0.3px; }
+    .header p  { font-size: 0.82rem; opacity: 0.88; margin-top: 5px; }
+
+    /* ── CARD ── */
+    .card {
+      background: white;
+      border-radius: 0px;
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+    }
+    .card-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 1.1px;
+      color: #888;
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+
+    /* ── WEATHER STRIP ── */
+    .wx-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .wx-item {
+      background: #f4f8fb;
+      border-radius: 0px;
+      padding: 10px 14px;
+    }
+    .wx-item .label { font-size: 0.72rem; color: #888; margin-bottom: 3px; }
+    .wx-item .value { font-size: 1.05rem; font-weight: 700; color: #1a2a3a; }
+    .wx-item .sub   { font-size: 0.75rem; color: #666; margin-top: 1px; }
+    .wx-desc {
+      grid-column: 1 / -1;
+      background: #e8f4fd;
+      border-radius: 0px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #005f99;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .wx-desc .updated { font-size: 0.75rem; color: #888; font-weight: 400; }
+
+    /* ── FORM ── */
+    .form-group { margin-bottom: 12px; }
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      color: #555;
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+    .form-group select,
+    .form-group input[type="tel"] {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1.8px solid #dde3ea;
+      border-radius: 0px;
+      font-size: 0.93rem;
+      color: #1a2a3a;
+      background: #f9fbfc;
+      transition: border-color 0.2s;
+    }
+    .form-group select:focus,
+    .form-group input[type="tel"]:focus {
+      border-color: #00acd4;
+      outline: none;
+      background: white;
+    }
+    .btn-check {
+      width: 100%;
+      padding: 13px;
+      background: #033660;
+      color: white;
+      border: none;
+      border-radius: 0px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.4px;
+      transition: opacity 0.2s;
+    }
+    .btn-check:hover { opacity: 0.9; }
+
+    /* ── DELAY BANNER ── */
+    .delay-banner {
+      border-radius: 0px;
+      padding: 26px 20px 20px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .delay-banner.on_time   { background:#e8f5e9; border: 2px solid #43a047; }
+    .delay-banner.minor     { background:#fffde7; border: 2px solid #fdd835; }
+    .delay-banner.moderate  { background:#fff3e0; border: 2px solid #fb8c00; }
+    .delay-banner.major     { background:#fce4ec; border: 2px solid #e53935; }
+    .delay-banner.suspended { background:#f3e5f5; border: 2px solid #8e24aa; }
+
+    .delay-banner .big {
+      font-size: 3.2rem;
+      font-weight: 800;
+      color: #1a2a3a;
+      line-height: 1;
+    }
+    .delay-banner .badge {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      background: rgba(0,0,0,0.07);
+      color: #333;
+    }
+    .delay-banner .route-name {
+      font-size: 0.83rem;
+      color: #666;
+      margin-top: 6px;
+    }
+    .delay-banner .dist-info {
+      font-size: 0.8rem;
+      color: #888;
+      margin-top: 4px;
+    }
+
+    /* ── REASONS ── */
+    .reason-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid #f0f2f5;
+      font-size: 0.88rem;
+      color: #333;
+    }
+    .reason-row:last-child { border-bottom: none; }
+    .dot {
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      background: #fb8c00;
+      margin-top: 4px;
+      flex-shrink: 0;
+    }
+    .dot.green  { background: #43a047; }
+
+    /* ── SCHEDULE TABLE ── */
+    .schedule-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th {
+      padding: 9px 12px;
+      background: #f4f8fb;
+      color: #888;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      text-align: left;
+      font-weight: 600;
+    }
+    td {
+      padding: 12px 12px;
+      border-bottom: 1px solid #f0f2f5;
+      color: #2a2a2a;
+    }
+    tr:last-child td { border-bottom: none; }
+    .td-live { color: #005f99; font-weight: 700; }
+    .td-delayed { color: #e53935; font-weight: 700; }
+    .td-ontime  { color: #43a047; font-weight: 700; }
+    .pill {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 20px;
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+    .pill-red   { background:#fce4ec; color:#c62828; }
+    .pill-green { background:#e8f5e9; color:#2e7d32; }
+
+    /* ── SMS STATUS ── */
+    .sms-ok   { background:#e8f5e9; border:1.5px solid #43a047; color:#1b5e20; border-radius 0px; padding:11px 14px; font-size:0.88rem; }
+    .sms-fail { background:#fce4ec; border:1.5px solid #e53935; color:#b71c1c; border-radius:0px; padding:11px 14px; font-size:0.88rem; }
+    .sms-info { background:#e3f2fd; border:1.5px solid #1e88e5; color:#0d47a1; border-radius:0px; padding:11px 14px; font-size:0.88rem; }
+
+    /* ── FOOTER ── */
+    .footer-note {
+      text-align: center;
+      font-size: 0.76rem;
+      color: #aaa;
+      margin-top: 4px;
+    }
+
+    /* ── PROGRESS BAR ── */
+    .progress-wrap {
+      background: #e0e7ef;
+      border-radius: 20px;
+      height: 8px;
+      margin: 12px auto 4px;
+      width: 80%;
+      overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #00acd4, #005f99);
+      border-radius: 20px;
+      transition: width 0.5s ease;
+      min-width: 4px;
+    }
+    .progress-label {
+      font-size: 0.75rem;
+      color: #888;
+      margin-bottom: 8px;
+    }
+
+    /* ── ARRIVAL BANNER ── */
+    .arrival-banner {
+      background: #e8f5e9;
+      border: 2px solid #43a047;
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #1b5e20;
+      margin-bottom: 14px;
+    }
+
+    /* ── TRACKING BADGE ── */
+    .tracking-badge {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 5px 14px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .tracking-live { background: #e8f5e9; color: #1b5e20; border: 1px solid #43a047; }
+    .tracking-sim  { background: #fff8e1; color: #e65100; border: 1px solid #ffa000; }
+    .tracking-wait { background: #e3f2fd; color: #0d47a1; border: 1px solid #1e88e5; }
+
+    /* ── ERROR ── */
+    .error-box {
+      background:#fce4ec; border:1.5px solid #e53935;
+      border-radius:10px; padding:12px 16px;
+      color:#b71c1c; font-size:0.9rem; margin-bottom:14px;
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <div class="header">
+    <h1> Kochi Water Metro</h1>
+    <p>Live Delay Prediction System</p>
+  </div>
+
+  <!-- LIVE WEATHER CARD -->
+  {% if weather %}
+  <div class="card">
+    <div class="card-title">Live Weather — Kochi</div>
+    <div class="wx-grid">
+      <div class="wx-desc">
+        <span>{{ weather.description }}</span>
+        <span class="updated">Updated {{ weather.fetched_at }}</span>
+      </div>
+      <div class="wx-item">
+        <div class="label">Wave Height</div>
+        <div class="value">{{ weather.wave_height_m }} m</div>
+        <div class="sub">{{ weather.wave_label }}</div>
+      </div>
+      <div class="wx-item">
+        <div class="label"> Wind Speed</div>
+        <div class="value">{{ weather.wind_speed_kmh }} km/h</div>
+        <div class="sub">Gusts {{ weather.wind_gusts_kmh }} km/h</div>
+      </div>
+      <div class="wx-item">
+        <div class="label"> Rain</div>
+        <div class="value">{{ weather.rain_mm }} mm</div>
+        <div class="sub">Precip {{ weather.precipitation_mm }} mm</div>
+      </div>
+      <div class="wx-item">
+        <div class="label"> Temperature</div>
+        <div class="value">{{ weather.temperature_c }}°C</div>
+        <div class="sub">{{ weather.source }}</div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- ERROR -->
+  {% if error %}
+  <div class="error-box"> {{ error }}</div>
+  {% endif %}
+
+  <!-- FORM -->
+  <div class="card">
+    <div class="card-title">Check Your Route</div>
+    <form method="POST">
+      <div class="form-group">
+        <label>Select Route</label>
+        <select name="route">
+          {% for r in routes %}
+            <option value="{{ r }}"
+              {% if result and result.route == r %}selected{% endif %}>
+              {{ r }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label> Mobile Number for SMS Alert (optional)</label>
+        <input type="tel" name="phone"
+               placeholder="+91XXXXXXXXXX"
+               value="{{ request.form.get('phone', '') }}"/>
+      </div>
+      <button class="btn-check" type="submit">Check Live Delay</button>
+    </form>
+  </div>
+
+  <!-- SMS STATUS -->
+  {% if sms_status %}
+    {% if "successfully" in sms_status %}
+      <div class="sms-ok"> {{ sms_status }}</div>
+    {% elif "not sent" in sms_status or "No phone" in sms_status %}
+      <div class="sms-info">{{ sms_status }}</div>
+    {% else %}
+      <div class="sms-fail"> {{ sms_status }}</div>
+    {% endif %}
+  {% endif %}
+
+  <!-- RESULTS -->
+  {% if result %}
+
+  <!-- DELAY BANNER -->
+  <div class="delay-banner {{ result.alert }}">
+    <div class="big">
+      {% if result.delay == 0 %}On Time 
+      {% else %}+{{ result.delay }}m{% endif %}
+    </div>
+    <div class="badge">{{ result.alert_label }}</div>
+    <div class="route-name">{{ result.route }}</div>
+    {% if result.distance_km %}
+    <div class="dist-info">  Route distance: {{ result.distance_km }} km</div>
+    {% endif %}
+    {% if result.vessel_dist is not none %}
+    <div class="dist-info"> Distance to terminal: {{ result.vessel_dist }} km</div>
+    {% endif %}
+
+    <!-- TRIP PROGRESS BAR -->
+    <div class="progress-wrap">
+      <div class="progress-bar" style="width: {{ result.progress_pct }}%"></div>
+    </div>
+    <div class="progress-label">Trip progress: {{ result.progress_pct }}%</div>
+
+    <div class="tracking-badge
+      {% if result.tracking_source == 'live' %}tracking-live
+      {% elif result.tracking_source == 'simulated' %}tracking-sim
+      {% else %}tracking-wait{% endif %}">
+      {{ result.vessel_status }}
+    </div>
+  </div>
+
+  <!-- ARRIVAL BANNER -->
+  {% if result.vessel_arrived %}
+  <div class="arrival-banner">
+      Boat has arrived at the terminal!
+    {% if sms_status and "Arrival" in sms_status %}
+      <br><small> Arrival SMS sent to your number</small>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- WAVE + WIND SUMMARY -->
+  <div class="card">
+    <div class="card-title">Delay Causes</div>
+    {% for reason in result.reasons %}
+    <div class="reason-row">
+      <div class="dot {% if 'No significant' in reason %}green{% endif %}"></div>
+      <span>{{ reason }}</span>
+    </div>
+    {% endfor %}
+    <div style="margin-top:10px; font-size:0.78rem; color:#aaa;">
+      Route sensitivity: <strong>{{ result.sensitivity | capitalize }}</strong>
+      (open sea routes affected more than backwater routes)
+    </div>
+  </div>
+
+  <!-- NEXT 2 SCHEDULED SERVICES -->
+  {% if result.services %}
+  <div class="card">
+    <div class="card-title">Next 2 Scheduled Services</div>
+    <div class="schedule-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Sched. Dep</th>
+            <th>Sched. Arr</th>
+            <th>Live Dep</th>
+            <th>Live Arr</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in result.services %}
+          <tr>
+            <td>{{ s.dep_sched }}</td>
+            <td>{{ s.arr_sched }}</td>
+            <td class="{% if s.delay > 0 %}td-delayed{% else %}td-ontime{% endif %}">
+              {{ s.dep_live }}
+            </td>
+            <td class="td-live">{{ s.arr_live }}</td>
+            <td>
+              {% if s.delay > 0 %}
+                <span class="pill pill-red">+{{ s.delay }}m</span>
+              {% else %}
+                <span class="pill pill-green">On Time</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% else %}
+  <div class="card" style="color:#888; font-size:0.9rem;">
+    No upcoming services found for this route today.
+  </div>
+  {% endif %}
+
+  <div class="footer-note">
+      Weather & wave data refreshes every 10 min ·
+    Schedule based on official KWM timetable
+  </div>
+
+  {% endif %}
+
+</div>
+</body>
+</html>
