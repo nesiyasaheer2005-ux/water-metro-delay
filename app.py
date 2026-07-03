@@ -29,7 +29,8 @@ from services.expo_notify import (
 app  = Flask(__name__)
 CORS(app)   # Allow Expo mobile app to call Flask APIs
 
-CSV_PATH = r"C:\Users\NESIYA SAHEER\OneDrive\Attachments\wms\water_metro_schedule.csv"
+import os
+CSV_PATH = os.path.join(os.path.dirname(__file__), "water_metro_schedule.csv")
 
 TERMINAL_COORDS = {
     "High Court":     (9.9816, 76.2999),
@@ -209,7 +210,7 @@ def handle_notifications(identifier, expo_token, phone,
                 notif_status = (notif_status or "") + f" |  {msg}"
             _mark_sent(key)
         else:
-            notif_status = f"ℹ Running alert already sent (+{delay_minutes}m)"
+            notif_status = f" Running alert already sent (+{delay_minutes}m)"
 
     # ── 3. COMPLETED — arrival notification ──────────────────────
     elif trip_state == "completed":
@@ -230,9 +231,7 @@ def handle_notifications(identifier, expo_token, phone,
     return notif_status
 
 
-# ════════════════════════════════════════════════════════════════
-# WEB ROUTES (browser)
-# ════════════════════════════════════════════════════════════════
+
 
 @app.route("/", methods=["GET", "POST"])
 def index():
